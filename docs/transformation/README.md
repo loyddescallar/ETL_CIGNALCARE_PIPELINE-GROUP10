@@ -11,6 +11,8 @@ This directory is the maintained documentation baseline for Stage 2: Data Transf
 | `s01-v1.0.1-execution-results.md` | Latest S-01 execution evidence |
 | `s01-v1.0.1-validation-report.md` | Latest independent data quality validation report |
 
+| `final-handover.md` | Final acceptance and handover |
+
 ## Rule-Versioning Practice
 
 Use a new rule version when the behavior of an existing transformation changes. Preserve historical result reports rather than rewriting them to match later code.
