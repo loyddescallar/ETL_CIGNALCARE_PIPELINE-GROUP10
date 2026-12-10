@@ -119,7 +119,14 @@ The only confirmed transformation candidate for the current Lab 4 implementation
 |---|---|---|---|
 | I-01 — Inconsistent Troubleshooting Model Identifiers | John Mark / John Paul | Loyd / team-assigned transformation owner | Completed |
 
-The completed S-01 implementation and validation evidence are recorded in `docs/transformation/s01-transformation-results.md`.
+The historical S-01 v1.0.0 execution is documented in `docs/transformation/s01-transformation-results.md`.
+
+The latest S-01 v1.0.1 execution and validation evidence are documented in:
+
+- `docs/transformation/s01-v1.0.1-execution-results.md`
+- `docs/transformation/s01-v1.0.1-validation-report.md`
+
+Historical findings and source records remain unchanged.
 
 ## 7. Evidence Sources
 
