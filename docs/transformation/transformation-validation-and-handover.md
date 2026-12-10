@@ -106,6 +106,35 @@ The batch can proceed only when all Critical checks pass, reconciliation succeed
 | `input_sha256` | Input integrity hash | `ad6dda69cd0f5904ca7fc964090005aadf7e5a19f7154f4b8274cf960fec0085` |
 | `output_sha256` | Output integrity hash | `f97776d421369b28c4af56859dda9ff9a714491b8d25e459bcc9d486ef66ea32` |
 
+### Current Verified Execution Metadata
+
+The preceding examples illustrate historical metadata.
+The following values describe the current validated run.
+
+| Field | Verified Value |
+|---|---|
+| `run_id` | `TRN-20261025T034719136739Z` |
+| `parent_run_id` | `20261018T170820026121Z` |
+| `batch_id` | `20261018T170820026121Z` |
+| `table_name` | `troubleshoot_outcomes` |
+| `started_at` | `2026-10-25T03:47:19.136Z` |
+| `finished_at` | `2026-10-25T03:47:19.173Z` |
+| `duration_seconds` | `0.037` |
+| `status` | `SUCCESS` |
+| `records_read` | `138` |
+| `records_output` | `138` |
+| `records_rejected` | `0` |
+| `records_modified` | `138` |
+| `rules_applied` | `S-01:138` |
+| `validation_status` | `PASS` |
+| `code_version` | `S-01-v1.0.1` |
+| `input_sha256` | `ad6dda69cd0f5904ca7fc964090005aadf7e5a19f7154f4b8274cf960fec0085` |
+| `output_sha256` | `c18aac712d58f892628ccae7e36e97e22710951a456cd6694a68c3f445e9461c` |
+
+Rejection rate: **0.00%**.
+
+Quarantine: None required for this run.
+
 ### 8.2 Transformation Log Location
 
 The execution log is maintained at:

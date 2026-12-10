@@ -1,5 +1,16 @@
 # CignalCare+ Lab 4 — S-01 Transformation Results
 
+## Historical Evidence Notice
+
+This report documents S-01-v1.0.0.
+The current output artifact was superseded by v1.0.1.
+Its historical hash is retained for audit purposes.
+
+For current evidence, refer to:
+
+- `s01-v1.0.1-execution-results.md`
+- `s01-v1.0.1-validation-report.md`
+
 ## Execution Summary
 
 | Item | Result |
