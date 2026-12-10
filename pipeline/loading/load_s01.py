@@ -66,7 +66,7 @@ def main(*, demo=None):
 
 def _run_load(input_file, batch_id, transformation_run_id,
               digest, expected_models, expected_count,
-              batch_window, target_database, demo):
+              batch_window, target_database, demo, preflight=None):
     started = datetime.now(timezone.utc)
     run_id = 'LOAD-' + uuid4().hex
     log = dict(run_id=run_id, transformation_run_id=transformation_run_id, batch_id=batch_id,
@@ -74,7 +74,7 @@ def _run_load(input_file, batch_id, transformation_run_id,
                table_name='warehouse.troubleshoot_outcomes', load_type='INCREMENTAL_INSERT_ONLY',
                started_at=started.isoformat(), records_received=0, records_inserted=0,
                records_updated=0, records_rejected=0, status='FAILED', pre_load_result='NOT_RUN',
-               post_load_result='NOT_RUN', load_code_version='L05-v1.0.1', output_sha256=digest)
+               post_load_result='NOT_RUN', load_code_version='L05-v1.0.2', output_sha256=digest)
     state = ROOT / 'state' / ('loading_demo' if demo else 'loading'); state.mkdir(parents=True, exist_ok=True)
     exit_code = 1
     try:
@@ -98,6 +98,9 @@ def _run_load(input_file, batch_id, transformation_run_id,
                 if cur.fetchone()[0] != target_database:
                     raise ValueError('Refusing to write outside dedicated warehouse database')
                 cur.execute("SET LOCAL statement_timeout = '60s'")
+                if preflight is not None:
+                    preflight(cur)
+
                 cur.execute('LOCK TABLE warehouse.load_log IN SHARE ROW EXCLUSIVE MODE')
                 cur.execute('SELECT output_sha256 FROM warehouse.load_log WHERE batch_id=%s', (batch_id,))
                 previous = cur.fetchone()

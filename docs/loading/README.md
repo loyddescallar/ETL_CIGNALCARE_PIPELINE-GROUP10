@@ -111,3 +111,26 @@ Automatic retries: zero; operator investigates first, then may retry manually af
 ## Evidence status
 
 Five synthetic-input unit tests passed in the preparation environment. PostgreSQL integration, real CSV verification, rerun and rollback evidence are pending execution on the user's database. Expected results must not be presented as actual results.
+
+## Current Integration Status
+
+L05-v1.0.2 adds mandatory physical target catalog
+checks to the controlled loading entry point.
+
+The dedicated local PostgreSQL warehouse has been
+provisioned and tested. See local-integration-results.md
+for actual L05-v1.0.1 execution evidence.
+
+The controlled loader verifies target column names,
+types, nullability, primary keys, required privileges,
+batch index and step-count constraint presence.
+
+The existing transaction verifies actual lock access.
+Local log capacity is checked automatically. Database
+server storage capacity remains an operator check.
+
+The dedicated PostgreSQL 17 loader role has SELECT and
+INSERT privileges, schema USAGE, database CONNECT and
+MAINTAIN on warehouse.load_log.
+
+Historical evidence remains unchanged.

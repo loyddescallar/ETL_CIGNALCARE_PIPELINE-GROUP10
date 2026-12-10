@@ -7,6 +7,7 @@ from collections import Counter
 from pathlib import Path
 
 from pipeline.loading import load_s01 as L
+from pipeline.loading.target_preflight import verify_target
 
 
 def require(condition, message):
@@ -150,7 +151,8 @@ def main():
         return L._run_load(
             **package,
             target_database="cignalcare_warehouse",
-            demo=False
+            demo=False,
+            preflight=verify_target
         )
 
     except Exception as error:
