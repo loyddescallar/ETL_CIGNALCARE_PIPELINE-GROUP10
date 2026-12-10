@@ -7,7 +7,9 @@ This directory is the maintained documentation baseline for Stage 2: Data Transf
 | `issue-register.md` | Profiling findings, issue decisions, and transformation prioritization |
 | `transformation-specification.md` | Sections 1–6: input, profiling, cleaning, standardization, business transformation, and data contract |
 | `transformation-validation-and-handover.md` | Sections 7–11: validation, metadata/logs, retention/access, acceptance/handover, and mitigation |
-| `s01-transformation-results.md` | Evidence from the completed S-01 run |
+| `s01-transformation-results.md` | Historical S-01 v1.0.0 execution evidence |
+| `s01-v1.0.1-execution-results.md` | Latest S-01 execution evidence |
+| `s01-v1.0.1-validation-report.md` | Latest independent data quality validation report |
 
 ## Rule-Versioning Practice
 
