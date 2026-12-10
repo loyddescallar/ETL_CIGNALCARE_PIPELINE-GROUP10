@@ -136,7 +136,9 @@ Validation includes:
 
 The detailed validation rules and results will be documented under:
 
-`docs/extraction/validation.md`
+`docs/extraction/extraction-validation-plan.md`
+
+`docs/extraction/extraction-validation-results.md`
 
 ---
 
@@ -174,7 +176,7 @@ Credentials, passwords, and other sensitive configuration values must not be sto
 
 The detailed retention and access rules will be documented under:
 
-`docs/extraction/log-retention-and-access.md`
+`docs/extraction/metadata-and-logs.md`
 
 ---
 
