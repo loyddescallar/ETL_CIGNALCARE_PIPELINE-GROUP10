@@ -1,3 +1,5 @@
+> **Final historical ETL demonstration (December 10, 2026):** see the [final compliance audit](docs/final-compliance-audit.md), [architecture reconciliation](docs/architecture-reconciliation.md), and [Windows scheduling](docs/windows-scheduling.md) for current implementation and limitations. The original Lab 3 extraction documentation follows below.
+
 # Data Extraction Documentation
 
 ## 1. Data Source and Extraction Specification
