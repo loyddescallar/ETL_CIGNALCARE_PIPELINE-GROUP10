@@ -1,240 +1,348 @@
-> **Final historical ETL demonstration (December 10, 2026):** see the [final compliance audit](docs/final-compliance-audit.md), [architecture reconciliation](docs/architecture-reconciliation.md), and [Windows scheduling](docs/windows-scheduling.md) for current implementation and limitations. The original Lab 3 extraction documentation follows below.
+<p align="center">
+  <img src="assets/cignal-logo.png" alt="Cignal" width="210" />
+  &nbsp;&nbsp;
+  <img src="assets/descallar-satellite-services-logo.png" alt="Descallar Satellite Services" width="150" />
+</p>
 
-# Data Extraction Documentation
-
-## 1. Data Source and Extraction Specification
-
-### Source System Name
-
-**CignalCare+: A Subscriber Support, Transaction, and Records Management System for Descallar Satellite Services**
-
-CignalCare+ is the operational system that records subscriber accounts, prepaid transactions, load requests, support tickets, technician requests, troubleshooting outcomes, and support incidents. These operational records provide the source data required for the CignalCare+ Daily Support and Transaction Analytics Batch Pipeline.
-
-The purpose of the extraction stage is to retrieve the required operational records from the CignalCare+ source database and prepare them as controlled input for the succeeding ETL stages.
-
-### Source Database / Database Management System
-
-The extraction source is a **Supabase-hosted PostgreSQL operational database** using the `public` schema.
-
-The selected source tables are:
-
-- `users`
-- `prepaid_plans`
-- `prepaid_transactions`
-- `load_requests`
-- `tickets`
-- `technician_requests`
-- `troubleshoot_outcomes`
-- `support_incidents`
-
-The source database remains the operational system of record. The extraction process is intended to retrieve source records without modifying the operational tables.
-
-### Extraction Method
-
-The pipeline uses a **full extraction for initial loading and incremental extraction for succeeding runs**.
-
-For the initial extraction, the required source tables are retrieved in full so that a complete baseline dataset is available for validation and succeeding pipeline stages.
-
-For subsequent extraction runs, the pipeline uses timestamp-based watermarks to identify records that have changed or were added after the previous successful extraction. This reduces unnecessary re-extraction of records that have already been processed.
-
-The extraction process records the latest successful watermark for each applicable source table. The watermark is used as the reference point for the next incremental extraction.
-
-### Initial Extraction Baseline
-
-The initial source profiling identified the following records:
-
-| Source Table | Records |
-|---|---:|
-| `users` | 107 |
-| `prepaid_plans` | 8 |
-| `prepaid_transactions` | 110 |
-| `load_requests` | 58 |
-| `tickets` | 37 |
-| `technician_requests` | 19 |
-| `troubleshoot_outcomes` | 138 |
-| `support_incidents` | 1 |
-| **Total** | **478** |
-
-The baseline extraction was validated against the source database and produced **478 extracted records** across the eight required source tables.
-
-### Extraction Schedule
-
-The proposed CignalCare+ batch pipeline is designed for **daily processing at 12:00 AM**.
-
-Apache Airflow is identified in the Lab 2 pipeline design as the orchestration tool responsible for scheduling and coordinating the batch process. The extraction specification documented here defines the source and extraction requirements that the orchestration layer will execute.
-
-### Extraction Scope
-
-The extraction stage is limited to the operational records required by the CignalCare+ analytics pipeline.
-
-The extraction scope covers:
-
-- Subscriber account information required for analytics
-- Prepaid plan information
-- Prepaid transaction records
-- Load request records
-- Customer support ticket records
-- Technician request records
-- Troubleshooting outcome records
-- Support incident records
-
-The extraction stage does not perform the final business transformations or analytics aggregation. Those activities belong to the succeeding stages of the ETL pipeline.
-
-### Extraction Requirements
-
-The extraction process must:
-
-1. Connect to the CignalCare+ PostgreSQL source database.
-2. Read the required tables from the `public` schema.
-3. Preserve the source records and source identifiers needed for downstream processing.
-4. Support an initial full extraction.
-5. Support succeeding incremental extractions using applicable watermarks.
-6. Record extraction execution information.
-7. Validate the extracted datasets against the source structure and record counts.
-8. Prevent credentials and sensitive source information from being committed to version control.
-
-### Current Extraction Findings
-
-Initial source profiling and validation identified the following conditions:
-
-- All eight required source tables are available.
-- Primary keys were present and contained no NULL values in the profiled tables.
-- No duplicate primary-key rows were found in the profiled tables.
-- Declared foreign-key relationships in the transaction, load-request, ticket, and technician-request tables did not contain orphan references.
-- The initial full extraction successfully retrieved all **478 source records**.
-- Extraction validation confirmed matching source and extracted record counts.
-- A succeeding incremental extraction returned zero new records when no qualifying source changes were present.
-- The extraction process maintains watermark information for succeeding runs.
-
-### Extraction Limitation
-
-The extraction stage is responsible for retrieving and validating source data. Data standardization, business transformations, dimensional modeling, aggregation, and analytics calculations are outside the extraction stage and will be addressed in the succeeding ETL stages.
+<h1 align="center">CignalCare+ ETL Pipeline</h1>
+<p align="center"><strong>Daily Support and Transaction Analytics Batch Pipeline</strong><br>Descallar Satellite Services • Analytics Application • Group 10</p>
+<p align="center">
+  <img alt="Python" src="https://img.shields.io/badge/Python-3776AB?logo=python&logoColor=white">
+  <img alt="PostgreSQL" src="https://img.shields.io/badge/PostgreSQL-4169E1?logo=postgresql&logoColor=white">
+  <img alt="Supabase" src="https://img.shields.io/badge/Supabase-3FCF8E?logo=supabase&logoColor=white">
+  <img alt="Batch Processing" src="https://img.shields.io/badge/Processing-Batch-475569">
+  <img alt="Verified tests" src="https://img.shields.io/badge/Verified%20local%20tests-64%2F64-success">
+</p>
 
 ---
 
-## 2. Source Tables and Column Specification
+## Project Overview
 
-The CignalCare+ extraction scope consists of eight operational source tables located in the PostgreSQL `public` schema.
+CignalCare+ is a Subscriber Support, Transaction, and Records Management System for Descallar Satellite Services. This ETL project converts selected operational PostgreSQL records into a separate analytics-ready warehouse for transaction monitoring, subscriber support analysis and daily management reporting.
 
-Detailed column definitions, data types, source identifiers, timestamps, and extraction relevance will be documented under:
+The pipeline validates extraction artifacts, transforms and standardizes data, loads approved outputs into PostgreSQL, and reconciles analytical results. The verified academic demonstration uses an authorized historical dataset; it does not modify the operational database.
 
-`docs/extraction/source-schema.md`
+| Verified source records | Source tables | Analytical tables | Local regression tests |
+| :---: | :---: | :---: | :---: |
+| **478** | **8** | **7** | **64/64 passed** |
+
+## Group 10 — Analytics Application
+
+Project: **CignalCare+ Daily Support and Transaction Analytics Batch Pipeline**. The group maintains its extraction, transformation, loading, orchestration, testing and technical documentation in this repository. Individual role assignments are maintained separately in the group's project records.
+
+## End-to-End Architecture and Data Lineage
+
+![ETL architecture diagram](assets/etl-architecture.png)
+
+<details>
+<summary>Editable Mermaid architecture</summary>
+
+```mermaid
+flowchart TD
+    S[Supabase PostgreSQL] -. Guarded live path, unverified .-> X[Stage 1: Extract or validate]
+    H[Approved historical artifacts] --> X
+    W[Windows Task Scheduler: historical demo] --> X
+    O[Airflow DAG: runtime unverified] -. Alternative .-> X
+    X --> T[Stage 2: Transform and validate]
+    T --> G{Approved handover?}
+    G -->|No| F[Hold and investigate]
+    G -->|Yes| L[Stage 3: Atomic local PostgreSQL load]
+    L --> V[Stage 4: Verify analytics]
+    V --> D[Daily management reporting]
+```
+
+</details>
+
+| Stage | Implementation | Responsibility |
+|---|---|---|
+| Extraction | `pipeline/extraction/controlled_extraction.py` | Read-only snapshot, source count and CSV reconciliation, keys, batch-level checkpoint |
+| Transformation | `pipeline/transformation/transform_snapshot.py` | Approved inputs, S-01 receiver model standardization, dimensional mapping, exact monetary handling and SQL aggregation |
+| Loading | `pipeline/loading/load_snapshot.py` | Approved handover, hashes and counts, typed staging, atomic full snapshot refresh and post-load reconciliation |
+| Analytics | `analytics.daily_analytics_summary` | Daily transaction and support summaries derived during transformation and verified after loading |
+| Orchestration | `pipeline/run_windows_batch.py` | Sequential stage execution, failure blocking and execution receipts |
+| Airflow | `orchestration/dags/cignalcare_etl.py` | Original orchestration design; DAG definitions retained, runtime unverified |
+
+The legacy S-01 insert-only loader and its separate `warehouse` schema remain available. The expanded dimensional pipeline uses the `analytics` schema in the dedicated local PostgreSQL database.
+
+## Source Data — Verified Historical Baseline
+
+| Source table (`public`) | Records | Analytical use |
+|---|---:|---|
+| `users` | 107 | Subscriber dimension |
+| `prepaid_plans` | 8 | Plan dimension |
+| `prepaid_transactions` | 110 | Transaction activity and completed transaction amounts |
+| `load_requests` | 58 | Request, payment and fulfillment activity |
+| `tickets` | 37 | Ticket volume and resolution status |
+| `technician_requests` | 19 | Technician-request activity |
+| `troubleshoot_outcomes` | 138 | Self-service outcomes and receiver model standardization |
+| `support_incidents` | 1 | Incident activity |
+| **Total** | **478** | |
+
+## Database Design (ERD)
+
+The PostgreSQL database `cignalcare_warehouse` contains a dimensional `analytics` schema. The following diagram shows selected implemented keys and relationships; the [SQL schema](pipeline/loading/analytics_schema.sql) is the authoritative full column and constraint specification.
+
+![Warehouse entity relationship diagram](assets/warehouse-erd.png)
+
+<details>
+<summary>Editable Mermaid ERD</summary>
+
+```mermaid
+erDiagram
+    dim_date ||--o{ fact_transaction_activity : date_key
+    dim_date ||--o{ fact_support_activity : date_key
+    dim_subscriber o|--o{ fact_transaction_activity : subscriber_key
+    dim_subscriber o|--o{ fact_support_activity : subscriber_key
+    dim_plan o|--o{ fact_transaction_activity : plan_key
+    dim_issue ||--o{ fact_support_activity : issue_key
+    snapshot_audit ||--o| current_snapshot : run_id
+
+    dim_date {
+        integer date_key PK
+        date full_date UK
+    }
+    dim_subscriber {
+        integer subscriber_key PK
+        integer source_user_id UK
+        text location
+        text account_status
+    }
+    dim_plan {
+        integer plan_key PK
+        integer source_plan_id UK
+        text plan_code
+        numeric plan_amount
+    }
+    dim_issue {
+        text issue_key PK
+        text normalized_issue_key UK
+        text issue_label
+        text issue_category
+    }
+    fact_transaction_activity {
+        text source_type PK
+        integer source_record_id PK
+        integer date_key FK
+        integer subscriber_key FK
+        integer plan_key FK
+        numeric amount
+        boolean is_completed
+    }
+    fact_support_activity {
+        text source_type PK
+        text source_record_id PK
+        integer date_key FK
+        integer subscriber_key FK
+        text issue_key FK
+        text activity_status
+        boolean is_resolved
+        text canonical_model_id
+    }
+    daily_analytics_summary {
+        date summary_date PK
+        integer total_transactions
+        numeric total_transaction_amount
+        integer total_load_requests
+        integer total_tickets
+        integer troubleshooting_sessions
+    }
+    snapshot_audit {
+        text run_id PK
+        text batch_id
+        text handover_sha256
+        jsonb counts
+    }
+    current_snapshot {
+        boolean singleton PK
+        text run_id FK
+    }
+```
+
+</details>
+
+`daily_analytics_summary` is derived from the activity facts, rather than connected to them by a declared foreign key. The audit and current-snapshot tables are operational control tables, not additional analytical tables.
+
+### Verified Warehouse Counts
+
+![Actual warehouse record counts](assets/verified-warehouse-counts.png)
+
+| Table | Type | Records |
+|---|---|---:|
+| `dim_date` | Dimension | 52 |
+| `dim_subscriber` | Dimension | 107 |
+| `dim_plan` | Dimension | 8 |
+| `dim_issue` | Dimension | 16 |
+| `fact_transaction_activity` | Fact | 168 |
+| `fact_support_activity` | Fact | 195 |
+| `daily_analytics_summary` | Aggregate | 52 |
+
+All 478 source rows are represented by the subscriber and plan dimensions and the two activity facts. Date and issue dimensions and daily summary rows are derived, so the combined warehouse row count is not expected to equal 478.
+
+## Project Structure
+
+```text
+ETL_CIGNALCARE_PIPELINE-GROUP10/
+├── assets/                        # Original logos and rendered figures
+├── docs/
+│   ├── extraction/                 # Lab 3 contracts, validation and evidence
+│   ├── transformation/             # Lab 4 rules, acceptance and handover
+│   ├── loading/                    # Lab 5 loading specifications and results
+│   ├── analytics-snapshot.md
+│   ├── architecture-reconciliation.md
+│   ├── windows-scheduling.md
+│   └── final-compliance-audit.md
+├── orchestration/
+│   └── dags/cignalcare_etl.py       # Airflow definitions
+├── pipeline/
+│   ├── extraction/                 # Original and controlled extractors
+│   ├── transformation/             # S-01 and dimensional snapshot mapping
+│   ├── loading/                    # PostgreSQL schema and approved loaders
+│   ├── analytics_report.py         # Read-only S-01 analytics
+│   ├── run_analytics_stage.py      # Stage bridge
+│   ├── run_batch.py                # Controlled S-01 runner
+│   ├── run_scheduled.py            # Approved S-01 package queue
+│   └── run_windows_batch.py        # Four-stage orchestration
+├── tests/                          # Regression test suite
+├── .env.example                    # Configuration template (no credentials)
+├── .gitignore
+├── requirements.txt
+└── README.md
+```
+
+Authorized input files and runtime evidence are maintained locally. The existing tracked historical CSV requires an authorization and privacy review before wider distribution. Do not publish additional raw data or credentials.
+
+## Setup Instructions
+
+From PowerShell on Windows:
+
+```powershell
+git clone https://github.com/loyddescallar/ETL_CIGNALCARE_PIPELINE-GROUP10.git
+cd ETL_CIGNALCARE_PIPELINE-GROUP10
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+Copy-Item .env.example .env
+```
+
+The verified Windows environment uses Python 3.13 and PostgreSQL 17. Configure `WAREHOUSE_DATABASE_URL` for the dedicated local `cignalcare_warehouse` database, using an authorized ETL role. The `DATABASE_URL` setting is only required for authorized live extraction. Never commit `.env`.
+
+**Prerequisites for historical execution:** an existing local PostgreSQL database with the designated schemas and role privileges, plus authorized historical extraction files, log and local readiness evidence. The historical artifacts are not fully included in a clean clone. The database owner must provision the `warehouse` and `analytics` schemas using the [S-01 schema](pipeline/loading/schema.sql) and [analytics schema](pipeline/loading/analytics_schema.sql) as appropriate. See the [loading integration guide](docs/loading/integration.md) and [analytics snapshot specification](docs/analytics-snapshot.md). Do not execute against the operational database.
+
+## How to Run the Pipeline
+
+### Regression tests
+
+```powershell
+python -m unittest discover -s tests -v
+```
+
+Historical tests require authorized local extraction artifacts. Earlier clean-checkout verification passed 50 tests with two intentional skips at the 52-test checkpoint; the expanded 64-test suite was verified locally, not independently on a fresh checkout.
+
+### Historical transformation and loading
+
+```powershell
+python -m pipeline.transformation.transform_snapshot --source historical
+```
+
+Use the generated approved handover path in the next command:
+
+```powershell
+python -m pipeline.loading.load_snapshot --handover "PATH_TO_HANDOVER_JSON" --execute
+```
+
+### Run the complete historical demonstration
+
+After an approved historical snapshot has been initialized in the local analytics schema:
+
+```powershell
+python -m pipeline.run_windows_batch --mode historical
+```
+
+The runner validates historical inputs, transforms them, loads approved outputs and verifies analytics. It refuses to replace a current nonhistorical snapshot. No live-source connection is made in this mode.
+
+### Local scheduling
+
+The demonstrated Windows task `CignalCare-ETL-Daily-Demo` is configured for 12:00 AM local time, under the current interactive Windows account, with overlap prevention and a bounded execution time.
+
+```powershell
+Get-ScheduledTaskInfo -TaskName "CignalCare-ETL-Daily-Demo"
+```
+
+The task must already have been registered on the local computer. See [Windows scheduling](docs/windows-scheduling.md) for the scope and recovery policy. The original Airflow DAGs are retained; see [Airflow orchestration](docs/airflow-orchestration.md) for their current status.
+
+## Business Analytics
+
+| Area | Available indicators |
+|---|---|
+| Transaction monitoring | Completed prepaid transaction counts and amounts |
+| Load request monitoring | Total, paid and completed requests |
+| Subscriber support | Ticket volume, resolved and pending tickets |
+| Technician activity | Technician-request counts |
+| Self-service support | Distinct troubleshooting sessions and resolved sessions |
+| Service issues | Incident counts, most frequent daily issues and locations |
+| Receiver models | Standardized receiver names and S-01 canonical identifiers |
+
+Only completed prepaid transactions contribute to transaction revenue. The 45 shared transaction/request references observed in the historical profile must not be counted twice as revenue. Load requests remain separate activity records. Daily reporting dates depend on the source timezone convention; the historical data includes demonstration records and should not be treated as independently verified current business performance.
+
+Example read-only report from the local analytics database:
+
+```sql
+SELECT summary_date,
+       total_transactions,
+       total_transaction_amount,
+       total_tickets,
+       resolved_tickets,
+       technician_escalations
+FROM analytics.daily_analytics_summary
+ORDER BY summary_date;
+```
+
+## Latest Verified Batch Results
+
+**Verification date:** December 10, 2026
+
+| Verification | Actual result |
+|---|---|
+| Historical source coverage | 8/8 tables; 478/478 records represented |
+| S-01 original warehouse | 138 records preserved |
+| Snapshot load and identical rerun | SUCCESS / SKIPPED_ALREADY_LOADED |
+| Financial and daily summary reconciliation | PASS |
+| Final local regression | 64 passed, 0 failed, 0 skipped |
+| Windows Task Scheduler (manual trigger) | 4/4 stages passed, exit code 0 |
+| Scheduled demonstration duration | 3.115 seconds |
+| Scheduled execution receipt | `WIN-ETL-044a7f4b8bf74d27a7c2dbeabb413ab8` |
+| Transformation lineage | `AN-TRN-6c1c1c2ca4624df5a395c0a6d568ae31` |
+| Historical extraction batch | `20261018T170820026121Z` |
+
+See the [final compliance audit](docs/final-compliance-audit.md) for traceability, test scope and evidence references. The schedule was configured for midnight and tested by a manual Task Scheduler trigger; an unattended midnight run has not been established.
+
+## Stage Documentation
+
+| Document | Link |
+|---|---|
+| Lab 3 — Original extraction documentation | [Extraction documentation](docs/extraction/original-readme.md) |
+| Lab 3 — Extraction validation | [Validation results](docs/extraction/extraction-validation-results.md) |
+| Lab 3 — Controlled extraction | [Controlled extraction](docs/extraction/controlled-extraction.md) |
+| Lab 4 — Transformation | [Transformation documentation](docs/transformation/README.md) |
+| Lab 4 — Acceptance and lineage | [Final handover](docs/transformation/final-handover.md) |
+| Lab 5 — Loading | [Loading documentation](docs/loading/README.md) |
+| Lab 5 — PostgreSQL verification | [Local integration results](docs/loading/local-integration-results.md) |
+| Expanded analytical warehouse | [Analytics snapshot](docs/analytics-snapshot.md) |
+| Architecture | [Architecture reconciliation](docs/architecture-reconciliation.md) |
+| Final compliance | [Final audit](docs/final-compliance-audit.md) |
+
+## Scope and Limitations
+
+- This is a verified historical batch ETL demonstration, not a certified production deployment.
+- Windows Task Scheduler is the tested local alternative to Airflow. The Airflow runtime and fresh-source scheduled execution remain unverified. Academic acceptance of this substitution and the full-refresh strategy is pending.
+- The new controlled incremental extractor has offline tests; fresh live-source operation, late/backdated changes and deletion reconciliation require further verification.
+- The expanded analytics warehouse uses a transactional full snapshot refresh; it does not implement incremental dimensional merge or SCD history. A separate actual rollback fault test was performed for the S-01 loader, not the expanded snapshot.
+- Retention, notification and backup procedures remain documented operational policies. Existing tracked historical data requires an authorization/privacy review.
+- The results support the Analytics Application presentation and do not certify the separate System Quality Assurance assignment.
 
 ---
 
-## 3. Extraction Validation and Data Quality Checks
+<p align="center"><strong>CignalCare+ ETL Pipeline • Group 10</strong><br>Analytics Application | Academic Project</p>
 
-The extraction process must verify that the extracted datasets preserve the expected source structure and required records.
 
-Validation includes:
-
-- Column structure validation
-- Source-to-extracted record count comparison
-- Primary-key duplicate checking
-- Primary-key NULL checking
-- Watermark validation
-- Required source table verification
-- Relationship and linkage checks where applicable
-
-The detailed validation rules and results will be documented under:
-
-`docs/extraction/extraction-validation-plan.md`
-
-`docs/extraction/extraction-validation-results.md`
-
----
-
-## 4. Extraction Metadata and Log Specification
-
-Each extraction execution must produce traceable execution information, including:
-
-- Batch identifier
-- Source table
-- Extraction timestamp
-- Extraction mode
-- Number of records extracted
-- Output location
-- Watermark information
-- Execution status
-- Error information when applicable
-
-Detailed metadata and logging specifications will be documented under:
-
-`docs/extraction/metadata-and-logs.md`
-
----
-
-## 5. Log Retention and Access
-
-Extraction logs and metadata must be retained sufficiently to support:
-
-- Pipeline monitoring
-- Extraction verification
-- Error investigation
-- Reconciliation
-- Audit and traceability
-
-Credentials, passwords, and other sensitive configuration values must not be stored in source-controlled documentation or extraction logs.
-
-The detailed retention and access rules will be documented under:
-
-`docs/extraction/metadata-and-logs.md`
-
----
-
-## 6. Extraction Data Contract and Naming Convention
-
-The extraction data contract defines the expected structure of extracted datasets, including:
-
-- Source table identification
-- Required columns
-- Primary-key preservation
-- Timestamp handling
-- Output file naming
-- Batch identification
-- Extraction mode identification
-
-The detailed extraction data contract and naming conventions will be documented under:
-
-`docs/extraction/data-contract.md`
-
----
-
-## 7. Extraction Acceptance and Handover Rules
-
-An extraction batch is considered acceptable when:
-
-1. All required source tables are successfully processed.
-2. The extracted structure matches the expected source structure.
-3. Required primary keys are preserved.
-4. Duplicate primary keys are not introduced.
-5. Extracted record counts reconcile with the source for the applicable extraction scope.
-6. Watermark information is valid for incremental processing.
-7. Execution status and metadata are recorded.
-8. No unresolved extraction error prevents downstream processing.
-
-The detailed acceptance and handover rules will be documented under:
-
-`docs/extraction/acceptance-and-handover.md`
-
----
-
-## 8. Common Extraction Problems and Mitigation
-
-Common extraction problems may include:
-
-- Database connection failure
-- Authentication failure
-- Missing source tables
-- Schema or column changes
-- NULL timestamp/watermark values
-- Duplicate source identifiers
-- Record-count mismatch
-- Invalid incremental watermark state
-- Network or database availability problems
-
-Extraction errors must be recorded and investigated before an affected batch is accepted for downstream processing.
-
-Detailed problem scenarios and mitigation procedures will be documented under:
-
-`docs/extraction/problems-and-mitigation.md`
+Branding assets: original Cignal and Descallar Satellite Services logos from the [CignalCare+ capstone repository](https://github.com/loyddescallar/IT322-Capstone-CignalCare). Diagrams reflect the verified implementation; no raw subscriber records are included in the figures.
