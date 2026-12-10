@@ -21,7 +21,7 @@
 - Actual PostgreSQL loading: 138 records.
 - Duplicate records: 0.
 - Actual rollback: PASS.
-- Latest combined regression suite: 51/51 PASS.
+- Latest local regression suite: 52/52 PASS.
 - Approved queue processing: PASS.
 - Unapproved queue isolation: PASS.
 - Business analytics reconciliation: PASS.
@@ -32,9 +32,19 @@
 - Fresh incremental acceptance and watermark recovery need further validation.
 - Apache Airflow and daily source extraction are not implemented.
 - Windows Task Scheduler activation remains pending.
-- Clean-clone test reproducibility requires verification.
 - Historical tracked datasets require a privacy review before wider distribution.
 - Original Lab 2 architecture changes require team approval.
 
 The demonstrated implementation is a controlled S-01 batch
 pipeline, not a fully automated eight-table production warehouse.
+
+## Test Portability Verification
+
+| Environment | Passed | Skipped | Failed |
+|---|---:|---:|---:|
+| Local repository | 52 | 0 | 0 |
+| Clean checkout | 50 | 2 | 0 |
+
+Historical verification tests require authorized local
+extraction artifacts. Portable regression tests use
+synthetic fixtures without requiring those artifacts.
