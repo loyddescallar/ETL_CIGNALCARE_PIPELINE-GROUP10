@@ -1,12 +1,12 @@
 # CignalCare+ Lab 5 — Stage 3: Data Load Documentation
 
-Implementation version: L05-v1.0.0. Status: initial implementation; database integration results pending. This specification applies only to the approved S-01 v1.0.1 artifact, not the other seven extracted tables.
+Implementation version: L05-v1.0.2. Status: local PostgreSQL integration, rollback and controlled batch execution verified. This specification applies only to the approved S-01 v1.0.1 artifact, not the other seven extracted tables.
 
 ## 1. Load Source and Target Specification
 
 Input: `data/transformed/S01_troubleshoot_outcomes_20261018T170820026121Z.csv`, 138 rows, 18 columns. Transformation run `TRN-20261025T034719136739Z`, batch `20261018T170820026121Z`, window 2026-08-27 19:29:47.448 through 2026-09-16 22:13:44.728 (source timestamps). Approval evidence: `docs/transformation/s01-v1.0.1-validation-report.md`. The loader pins the approved artifact SHA-256 `c18aac712d58f892628ccae7e36e97e22710951a456cd6694a68c3f445e9461c` and the recorded identifiers; it does not accept arbitrary handovers.
 
-Target: separate PostgreSQL database `cignalcare_warehouse`, schema `warehouse`, for troubleshooting analytics. Python/psycopg parameterized batch inserts, executed after transformation approval. Proposed schedule: daily after the upstream midnight batch; current implementation is manual and fixed-batch only. Proposed execution window: 5 minutes; SQL statement timeout 60 seconds, connection timeout 10 seconds. Expected initial count 138, then no changes on identical rerun. No extraction or transformation is performed. A database owner provisions the schema; a dedicated loader role needs CONNECT, schema USAGE, SELECT and INSERT on both tables (INSERT on load_log also supports its lock); no operational source write access. Database capacity, role setup and scheduler activation require administrator verification.
+Target: separate PostgreSQL database `cignalcare_warehouse`, schema `warehouse`, for troubleshooting analytics. Python/psycopg parameterized batch inserts, executed after transformation approval. Proposed schedule: daily after the upstream midnight batch; current implementation is manual and fixed-batch only. Proposed execution window: 5 minutes; SQL statement timeout 60 seconds, connection timeout 10 seconds. Expected initial count 138, then no changes on identical rerun. No extraction or transformation is performed. A database owner provisions the schema; a dedicated loader role needs CONNECT, schema USAGE, SELECT and INSERT on both tables (MAINTAIN on load_log supports its lock in PostgreSQL 17); no operational source write access. Database capacity, role setup and scheduler activation require administrator verification.
 
 ## 2. Target Tables and Column Specification
 
@@ -42,7 +42,7 @@ Incremental insert-only, initial baseline 138 rows. Existing successful batch wi
 | Duplicate batch | load_log and detail | avoid inflation | no existing batch or exact already-loaded match | Critical |
 | Target readiness | database | avoid incompatible writes | schema provisioned; SELECT/INSERT and lock permitted | Critical |
 
-Administrator must separately verify server disk capacity and compare physical schema to schema.sql before running. The current loader detects many schema and privilege errors during transactional SQL operations, not through a comprehensive catalog preflight. No claim is made that these manual checks have been executed.
+Administrator must separately verify server disk capacity and compare physical schema to schema.sql before running. The controlled loader checks target columns, types, nullability, primary keys, privileges, index and constraint presence before insertion. Local server capacity was verified during provisioning; recurring capacity verification remains an operator responsibility.
 
 ## 5. Post-Load Validation and Reconciliation
 
@@ -110,7 +110,7 @@ Automatic retries: zero; operator investigates first, then may retry manually af
 
 ## Evidence status
 
-Five synthetic-input unit tests passed in the preparation environment. PostgreSQL integration, real CSV verification, rerun and rollback evidence are pending execution on the user's database. Expected results must not be presented as actual results.
+Local PostgreSQL integration, historical CSV verification, duplicate rerun and actual rollback testing passed. See local-integration-results.md and ../batch-execution-results.md for recorded evidence. The latest combined regression suite passed 51/51 tests.
 
 ## Current Integration Status
 

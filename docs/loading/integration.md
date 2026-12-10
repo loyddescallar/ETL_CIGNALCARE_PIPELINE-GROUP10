@@ -38,5 +38,9 @@ existing identifiers are rejected rather than silently updated.
 Historical evidence is preserved as originally recorded.
 Previous database results are not new integration results.
 
-Server capacity, target catalog checks, live transaction tests,
-scheduling and broader analytical scope remain pending.
+L05-v1.0.2 adds automated target catalog validation.
+Local PostgreSQL integration, rollback and queue execution
+have passed. Initial server capacity was verified.
+
+Recurring capacity checks, scheduler activation and
+broader analytical coverage remain pending.
