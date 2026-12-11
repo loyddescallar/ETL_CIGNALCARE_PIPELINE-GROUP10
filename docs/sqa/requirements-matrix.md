@@ -43,6 +43,8 @@ python -m unittest discover -s tests -p "test_*_sqa.py" -v
 
 New files are AI-assisted drafts. Each actual contributor must review, implement or revise their assigned cases, verify expected behavior and record their genuine contribution. Replace pending author headers with confirmed author names and actual dates; split files by contributor as appropriate. Existing loading authorship header requires confirmation, not automatic reassignment. Do not backdate or invent contributions.
 
+See [approved additional responsibilities and verified lead commits](contribution-review.md#approved-additional-responsibilities). Mandatory case assignment remains unchanged. Individual author confirmation remains required.
+
 ## Evidence and limitations
 
 Actual local execution on December 11, 2026: all 19 mandatory cases passed as part of the 22-test dedicated suite; the complete 76-test local regression passed. EX-03 failed before the scoped correction and passed afterward. Both synthetic integration demonstrations passed their expected outcomes. The remote CI workflow passed both testing steps at checkpoint `07d4d8b`: [run 48709192853](https://github.com/loyddescallar/ETL_CIGNALCARE_PIPELINE-GROUP10/actions/runs/48709192853). See [execution evidence](execution-evidence.md) and [contributor review](contribution-review.md). Individual authorship remains pending. This is not a claim of full branch coverage or full validation of the expanded snapshot loader.

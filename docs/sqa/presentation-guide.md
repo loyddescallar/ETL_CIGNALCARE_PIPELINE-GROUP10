@@ -27,6 +27,15 @@ Explain why duplicate transformation IDs reject the batch rather than silently r
 
 These are assigned presentation responsibilities, not claims that each person wrote the earlier tests. Each presenter should inspect the code and explain the actual assertions.
 
+## Additional presentation responsibilities
+
+- **Loyd:** introduce the SQA scope, explain EX-03 before/after, run the dedicated suite, and show the regression and CI evidence.
+- **John Paul:** explain LD-01–LD-05 and show the successful synthetic snapshot, transformed output and read-only PostgreSQL query results.
+- **John Mark:** explain TR-06 and LD-06–LD-08, then show the failed dataset's quarantine, manual-review decision and unchanged warehouse.
+- **Maricar:** explain TR-01–TR-05 and the documented transformation rules; review the traceability matrix and evidence.
+
+These are assigned responsibilities, not a statement that these members have already performed or authored the work. Each member must review their assigned code and record their actual contribution before submission.
+
 ## Demonstration commands (PowerShell, from repository root)
 
 ### Run all independent SQA unit tests
