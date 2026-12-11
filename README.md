@@ -374,3 +374,15 @@ python scripts/run_sqa_tests.py
 Documentation: [19-case matrix](docs/sqa/requirements-matrix.md) · [Execution evidence](docs/sqa/execution-evidence.md) · [Presentation guide](docs/sqa/presentation-guide.md) · [Contribution review](docs/sqa/contribution-review.md).
 
 Human author names recorded by project-lead attestation for all three dedicated SQA modules; individual commit evidence remains separate. Final revision CI and manual merge remain outstanding. The documented Analytics Application live-source, scheduling and data privacy limitations are unchanged.
+
+## Read-only Business Dashboard (BAT 405 Final Audit)
+
+Generate an offline interactive HTML report using the actual committed local analytics snapshot:
+
+```powershell
+python scripts/business_dashboard.py --open
+```
+
+The dashboard displays completed revenue, transaction counts, service workload, daily trends and date filtering, using a guarded read-only PostgreSQL transaction. The output and its receipt remain local under `state/final_dashboard/`. Historical demonstration data must not be represented as independently verified current business performance.
+
+See the [24-criterion final audit](docs/bat405-final-audit.md) and [Stage 3 follow-up issue templates](docs/bat405-final-issue-templates.md) for scope and open requirements.
