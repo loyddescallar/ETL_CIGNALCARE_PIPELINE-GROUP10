@@ -1,16 +1,10 @@
-﻿# ============================================================
-# CIGNALCARE+ ETL PIPELINE
-# SOFTWARE QUALITY ASSURANCE - UNIT TESTING
-# ============================================================
-# Author: Loyd Kristian Descallar
-#         JohnPaul Bello
-#         John Mark Angelo Jebulan
-#         Maricar Delos Santos
+# Author: John Paul Bello
 # Date: 2026-11-28
 # Test Suite: Loading
-# Description: Unit tests for data preparation, insertion,
-# idempotency, database errors, rollback and reconciliation.
-# ============================================================
+# Description: Mocked loading preparation, existing and new records, connection errors, integrity, rollback, insertion and reconciliation.
+# Assigned reviewers: John Paul and John Mark
+# Attribution reviewed: 2026-12-11 (project-lead attestation)
+# Previous attribution retained in repository history; see docs/sqa/contribution-review.md.
 
 import csv
 import hashlib

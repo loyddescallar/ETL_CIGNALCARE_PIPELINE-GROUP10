@@ -1,7 +1,11 @@
-# Author: Pending actual contributor confirmation (AI-assisted draft)
+# Author: Loyd Kristian G. Descallar
 # Date: 2026-12-11
 # Test Suite: Extraction
 # Description: Mocked retrieval, completeness, consistency and empty-source checks.
+# Assigned reviewers: Loyd
+# Attribution reviewed: 2026-12-11 (project-lead attestation)
+# AI assistance: original test draft generated with AI; human code authorship is recorded only if confirmed.
+
 import csv
 import tempfile
 import unittest

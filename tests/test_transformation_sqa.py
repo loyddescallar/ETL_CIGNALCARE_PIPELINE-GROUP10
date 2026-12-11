@@ -1,7 +1,11 @@
-# Author: Pending actual contributor confirmation (AI-assisted draft)
+# Author: John Mark Angelo Jebulan
 # Date: 2026-12-11
 # Test Suite: Transformation
-# Description: S-01 mapping, missing values, types, invalid and duplicate data, acceptance boundaries.
+# Description: S-01 mapping, missing values, type conversion, standardization, invalid and duplicate data, acceptance boundaries.
+# Assigned reviewers: Maricar and John Mark
+# Attribution reviewed: 2026-12-11 (project-lead attestation)
+# AI assistance: original test draft generated with AI; human code authorship is recorded only if confirmed.
+
 import copy
 import sys
 import unittest

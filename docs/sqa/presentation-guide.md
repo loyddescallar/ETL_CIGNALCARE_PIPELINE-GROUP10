@@ -34,7 +34,7 @@ These are assigned presentation responsibilities, not claims that each person wr
 - **John Mark:** explain TR-06 and LD-06–LD-08, then show the failed dataset's quarantine, manual-review decision and unchanged warehouse.
 - **Maricar:** explain TR-01–TR-05 and the documented transformation rules; review the traceability matrix and evidence.
 
-These are assigned responsibilities, not a statement that these members have already performed or authored the work. Each member must review their assigned code and record their actual contribution before submission.
+The project lead reports that members reviewed or contributed to their assigned cases. The [contribution review](contribution-review.md) separates this attestation from actual authorship and repository evidence.
 
 ## Demonstration commands (PowerShell, from repository root)
 

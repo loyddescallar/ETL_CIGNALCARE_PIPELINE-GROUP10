@@ -373,4 +373,4 @@ python scripts/run_sqa_tests.py
 
 Documentation: [19-case matrix](docs/sqa/requirements-matrix.md) · [Execution evidence](docs/sqa/execution-evidence.md) · [Presentation guide](docs/sqa/presentation-guide.md) · [Contribution review](docs/sqa/contribution-review.md).
 
-Individual authorship confirmation and final revision review remain outstanding. The documented Analytics Application live-source, scheduling and data privacy limitations are unchanged.
+Human author names recorded by project-lead attestation for all three dedicated SQA modules; individual commit evidence remains separate. Final revision CI and manual merge remain outstanding. The documented Analytics Application live-source, scheduling and data privacy limitations are unchanged.
