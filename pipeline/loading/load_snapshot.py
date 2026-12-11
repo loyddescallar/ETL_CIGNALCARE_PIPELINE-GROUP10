@@ -29,13 +29,26 @@ def validate_handover(path):
         require(len(rows)==item['count'] and all(len(x)==len(columns) for x in rows),f'{table}: count or width mismatch')
     return m
 
-def load(path):
-    verify_local_target(); path=Path(path).resolve(); m=validate_handover(path); digest=sha(path)
+def load(path, *, demo_url=None):
+    # Explicit opt-in for the separate synthetic SQA database. Default guard is unchanged.
+    if demo_url is None:
+        verify_local_target()
+        target_url=os.environ['WAREHOUSE_DATABASE_URL']
+        expected_db='cignalcare_warehouse'
+    else:
+        import re
+        from psycopg.conninfo import conninfo_to_dict
+        info=conninfo_to_dict(demo_url)
+        expected_db=info.get('dbname','')
+        match=re.fullmatch(r'cignalcare_sqa_demo_([0-9a-f]{8})',expected_db)
+        require(match is not None and info.get('host')=='127.0.0.1' and info.get('hostaddr')=='127.0.0.1' and not info.get('service') and info.get('user')=='cignalcare_sqa_'+match.group(1),'Unsafe SQA demo database')
+        target_url=demo_url
+    path=Path(path).resolve(); m=validate_handover(path); digest=sha(path)
     logs=ROOT/'state/analytics_load'; logs.mkdir(parents=True,exist_ok=True); require(shutil.disk_usage(logs).free>=10*1024*1024,'Insufficient local log capacity')
     attempt='AN-LOAD-'+uuid4().hex; report={'run_id':attempt,'transformation_run_id':m['run_id'],'batch_id':m['batch_id'],'started_at':datetime.now(timezone.utc).isoformat(),'status':'FAILED','records_received':sum(x['count'] for x in m['tables'].values()),'records_inserted':0,'records_rejected':0,'version':'AN-LOAD-v1.0.0','sha256':digest}
     try:
-        with psycopg.connect(os.environ['WAREHOUSE_DATABASE_URL'],connect_timeout=10) as conn:
-            require(conn.execute('SELECT current_database()').fetchone()[0]=='cignalcare_warehouse','Unsafe database')
+        with psycopg.connect(target_url,connect_timeout=10) as conn:
+            require(conn.execute('SELECT current_database()').fetchone()[0]==expected_db,'Unsafe database')
             conn.execute("SET LOCAL statement_timeout='60s'")
             conn.execute('LOCK TABLE analytics.current_snapshot IN EXCLUSIVE MODE')
             current=conn.execute('SELECT c.run_id,a.handover_sha256 FROM analytics.current_snapshot c JOIN analytics.snapshot_audit a USING(run_id)').fetchone()

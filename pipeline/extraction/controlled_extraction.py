@@ -4,6 +4,7 @@ import csv
 import hashlib
 import json
 import os
+import re
 from datetime import datetime, timezone
 from pathlib import Path
 from uuid import uuid4
@@ -31,7 +32,7 @@ def atomic_json(path, value):
     temporary.replace(path)
 
 
-def validate_artifact(path, columns, expected):
+def validate_artifact(path, columns, expected, id_type=None):
     with path.open(encoding="utf-8-sig", newline="") as f:
         reader = csv.reader(f)
         require(next(reader, None) == columns, "CSV schema mismatch")
@@ -42,6 +43,11 @@ def validate_artifact(path, columns, expected):
     ids = [row[0] for row in rows]
     require(all(x.strip() for x in ids), "Missing primary key")
     require(len(ids) == len(set(ids)), "Duplicate primary key")
+    # Source contract: integer IDs must remain integer identifiers.
+    if id_type == "int":
+        require(all(re.fullmatch(r"[+-]?[0-9]+", x) for x in ids),
+                "Invalid integer primary key")
+        require(len(ids) == len(set(map(int, ids))), "Duplicate primary key")
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
@@ -73,7 +79,7 @@ def extract_one(cur, table, config, previous, folder):
         writer = csv.writer(f)
         writer.writerow(columns)
         writer.writerows(rows)
-    digest = validate_artifact(output, columns, rows)
+    digest = validate_artifact(output, columns, rows, config["id_type"])
     candidate = previous
     if raw:
         candidate = {"watermark": E.iso(raw[-1][-1]), "id": E.serialize(raw[-1][0])}

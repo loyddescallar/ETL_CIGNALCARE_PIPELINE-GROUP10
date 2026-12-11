@@ -1,0 +1,3 @@
+id,user_id,location,model_id,model_name,issue_id,issue_label,outcome,created_at,session_id,support_mode,is_final,video_watched,steps_completed,total_steps,last_step_id
+DEMO-T1,1,Synthetic Area A,old-pace,  Pace  HD ,weak_signal,Weak Signal,resolved,2026-12-01T10:00:00,SESSION-A,full,1,0,3,3,
+DEMO-T2,2,Synthetic Area B,old-samsung,Samsung HD,weak_signal,Weak Signal,started,2026-12-02T11:00:00,SESSION-B,full,0,0,0,3,

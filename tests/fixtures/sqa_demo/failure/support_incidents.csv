@@ -1,0 +1,2 @@
+id,issue_key,issue_label,location,status,report_count,distinct_subscribers,first_reported_at,last_reported_at,confirmed_at,resolved_at,dismissed_at,created_at,updated_at
+DEMO-I1,weak_signal,Weak Signal,Synthetic Area A,candidate,1,1,2026-12-01T10:00:00,2026-12-01T10:00:00,,,,2026-12-01T10:00:00,
