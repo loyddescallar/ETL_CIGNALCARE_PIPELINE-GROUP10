@@ -1,0 +1,3 @@
+id,user_id,issueDescription,source,screen_issue,status,incident_id,created_at,updated_at
+1,1,Synthetic concern,demo_seed,No Signal,Completed,,2026-12-01T10:00:00,
+2,2,Synthetic concern,demo_seed,Black Screen,Scheduled,,2026-12-02T11:00:00,

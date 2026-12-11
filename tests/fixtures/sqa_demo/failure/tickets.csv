@@ -1,0 +1,3 @@
+id,user_id,category,priority,status,incident_id,created_at,updated_at
+1,1,Connection Issue,Normal,Resolved,,2026-12-01T10:00:00,
+2,2,Device Concern,High,Submitted,,2026-12-02T11:00:00,
