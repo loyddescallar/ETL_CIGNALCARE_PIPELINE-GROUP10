@@ -346,3 +346,31 @@ See the [final compliance audit](docs/final-compliance-audit.md) for traceabilit
 
 
 Branding assets: original Cignal and Descallar Satellite Services logos from the [CignalCare+ capstone repository](https://github.com/loyddescallar/IT322-Capstone-CignalCare). Diagrams reflect the verified implementation; no raw subscriber records are included in the figures.
+
+---
+
+## System Quality Assurance
+
+[![SQA ETL Unit Tests](https://github.com/loyddescallar/ETL_CIGNALCARE_PIPELINE-GROUP10/actions/workflows/sqa.yml/badge.svg)](https://github.com/loyddescallar/ETL_CIGNALCARE_PIPELINE-GROUP10/actions/runs/48709192853)
+
+The SQA final project is based on the same ETL implementation. Verified December 11, 2026 at `07d4d8b`:
+
+| Verification | Recorded result |
+|---|---|
+| Mandatory cases | 19/19 passed |
+| Dedicated unit suite | 22/22 passed |
+| Complete local regression | 76/76 passed |
+| Synthetic success dataset | 15 source rows; PHP 250.00 reconciled; rerun skipped |
+| Synthetic failure dataset | 1 of 2 S-01 rows quarantined; MANUAL_REVIEW; no downstream load |
+| Confirmed defect | EX-03 integer identifier validation; corrected and retested |
+| Remote CI | Dedicated and retained regression steps passed |
+
+The 64-test Analytics Application result above remains its original historical checkpoint. The SQA regression extends that baseline; the unit suite is independent of actual source systems and target databases. The dataset demonstrations use separate synthetic PostgreSQL storage.
+
+```powershell
+python scripts/run_sqa_tests.py
+```
+
+Documentation: [19-case matrix](docs/sqa/requirements-matrix.md) · [Execution evidence](docs/sqa/execution-evidence.md) · [Presentation guide](docs/sqa/presentation-guide.md) · [Contribution review](docs/sqa/contribution-review.md).
+
+Individual authorship confirmation and final revision review remain outstanding. The documented Analytics Application live-source, scheduling and data privacy limitations are unchanged.

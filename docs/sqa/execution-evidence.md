@@ -24,4 +24,4 @@ The failure is intentional and satisfies the expected behavior: no invalid snaps
 
 ## CI and submission boundary
 
-GitHub Actions is configured; actual remote workflow execution is pending verification. The expanded clean-checkout suite may skip two historical tests requiring authorized local artifacts. The independent 22-test suite must pass without skips. Individual author names and contribution evidence still require confirmation; AI-assisted drafts are not evidence of individual student authorship.
+GitHub Actions run [48709192853](https://github.com/loyddescallar/ETL_CIGNALCARE_PIPELINE-GROUP10/actions/runs/48709192853) completed successfully at checkpoint `07d4d8b`. Both the dedicated and retained regression steps passed. The final documentation revision requires its own CI check before merge. The expanded clean-checkout suite may skip two historical tests requiring authorized local artifacts. The independent 22-test suite must pass without skips. Individual author names and contribution evidence still require confirmation; AI-assisted drafts are not evidence of individual student authorship.
