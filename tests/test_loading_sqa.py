@@ -5,6 +5,7 @@
 # Assigned reviewers: John Paul and John Mark
 # Attribution reviewed: 2026-12-11 (project-lead attestation)
 # Previous attribution retained in repository history; see docs/sqa/contribution-review.md.
+# AI-assisted assertion review (2026-12-13); original authorship unchanged.
 
 import csv
 import hashlib
@@ -398,6 +399,8 @@ class LoadingSQATests(unittest.TestCase):
         self.assertEqual(report["status"], "FAILED")
         self.assertEqual(report["records_inserted"], 0)
         self.assertEqual(report["records_rejected"], 2)
+        self.assertEqual(report["error_code"], "23514")
+        self.assertEqual(report["post_load_result"], "FAIL")
 
         self.connection.rollback.assert_called_once()
         self.connection.commit.assert_not_called()
@@ -424,6 +427,9 @@ class LoadingSQATests(unittest.TestCase):
 
         self.mock_connect.assert_called_once()
         self.cursor.executemany.assert_called_once()
+        insert_sql, inserted_rows = self.cursor.executemany.call_args.args
+        self.assertTrue(insert_sql.startswith("INSERT INTO warehouse.troubleshoot_outcomes ("))
+        self.assertEqual(inserted_rows, [row + (loader.BATCH,) for row in self.rows])
         self.connection.commit.assert_called_once()
         self.connection.rollback.assert_not_called()
 
