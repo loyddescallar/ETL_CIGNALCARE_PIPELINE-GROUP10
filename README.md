@@ -251,7 +251,7 @@ python -m pipeline.transformation.transform_snapshot --source historical
 Use the generated approved handover path in the next command:
 
 ```powershell
-python -m pipeline.loading.load_snapshot --handover "PATH_TO_HANDOVER_JSON" --execute
+python -m pipeline.loading.load_snapshot --handover "state/analytics_handover/AN-TRN-9cb1f8ec15d34296bd43b690cf1aea0e/handover.json" --execute
 ```
 
 ### Run the complete historical demonstration
