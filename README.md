@@ -233,7 +233,11 @@ The verified Windows environment uses Python 3.13 and PostgreSQL 17. Configure `
 ### Regression tests
 
 ```powershell
-python -m unittest discover -s tests -v
+python -m unittest discover -s tests -vgit add README.md
+
+git commit -m "docs: add complete BAT405 and IT414 presentation guide"
+
+git push origin Loyd_master
 ```
 
 Historical tests require authorized local extraction artifacts. Earlier clean-checkout verification passed 50 tests with two intentional skips at the 52-test checkpoint; the expanded 64-test suite was verified locally, not independently on a fresh checkout.
@@ -386,3 +390,453 @@ python scripts/business_dashboard.py --open
 The dashboard displays completed revenue, transaction counts, service workload, daily trends and date filtering, using a guarded read-only PostgreSQL transaction. The output and its receipt remain local under `state/final_dashboard/`. Historical demonstration data must not be represented as independently verified current business performance.
 
 See the [24-criterion final audit](docs/bat405-final-audit.md) and [Stage 3 follow-up issue templates](docs/bat405-final-issue-templates.md) for scope and open requirements.
+
+---
+
+## Final Project Demonstration Guide
+
+**BAT 405 — Analytics Application | IT 414 — System Quality Assurance**
+
+This runbook follows the instructor's demonstration instructions: run the entire ETL, identify transformation tables, show loading and handover, identify batch and transformation IDs, explain scheduling and actual-system implementation, explain loading failure handling, show logs, justify source selection, show the dashboard, and then demonstrate SQA. The expected results below are from the local rehearsal on December 13, 2026 (Philippine time); report the actual result of each new execution.
+
+### Demonstration navigation
+
+| Analytics Application | System Quality Assurance |
+|---|---|
+| [1. Complete ETL](#demo-1-complete-etl) | [11. Unit testing](#demo-11-unit-testing) |
+| [2. Transformed tables](#demo-2-transformed-tables) | [12. Test counts](#demo-12-test-counts) |
+| [3. Loading and handover](#demo-3-loading-and-handover) | [13. Test implementation](#demo-13-test-implementation) |
+| [4. Batch and transformation IDs](#demo-4-batch-and-transformation-ids) | [14. Synthetic datasets](#demo-14-synthetic-datasets) |
+| [5. Scheduling](#demo-5-scheduling) | [15. Quarantine and rejection rate](#demo-15-quarantine-and-rejection-rate) |
+| [6. Actual-system implementation](#demo-6-actual-system-implementation) | [16. Regression and CI](#demo-16-regression-and-ci) |
+| [7. Loading failure](#demo-7-loading-failure) | [Troubleshooting](#demonstration-troubleshooting) |
+| [8. Execution logs](#demo-8-execution-logs) | |
+| [9. Source selection](#demo-9-source-selection) | |
+| [10. Dashboard](#demo-10-dashboard) | |
+
+### Before presenting
+
+Open README.md in VS Code Markdown Preview (Ctrl+Shift+V) and the integrated PowerShell terminal at the repository root. Keep the same terminal throughout Steps 1–10 because variables are reused. Activate the existing virtual environment with `.\.venv\Scripts\Activate.ps1` if needed. Ensure local PostgreSQL is running, the approved historical files and readiness evidence exist, and the initialized historical warehouse is available. A clean clone alone is insufficient. See Setup Instructions above.
+
+In pgAdmin, select the registered local server (CignalCare ETL) → Databases → `cignalcare_warehouse` → right-click → Query Tool. Press F5 to execute SQL. Do not edit records or expose customer-identifying data, `.env`, passwords or connection strings. Ensure the scheduled task exists. Keep the local PostgreSQL administrator password private for the isolated SQA integration demo. Follow course rules for AI assistance and disclosure.
+
+### Demo 1. Complete ETL
+
+**Instructor's instruction:** Run the entire ETL without error.
+
+**Execution — PowerShell:**
+
+```powershell
+$run = python -m pipeline.run_windows_batch --mode historical
+$exit = $LASTEXITCODE
+$run
+$exit
+```
+
+**Command explanation:** `python -m` executes a Python module. `pipeline.run_windows_batch` controls the four stages. `--mode historical` uses previously extracted and approved local artifacts, not a new Supabase extraction. `$run` stores the printed result and `$exit` captures the process exit code.
+
+**Expected output:** `SCHEDULED_ETL: SUCCESS WIN-ETL-...` and `0`. WIN-ETL is the unique execution identifier. All four stages must pass (see Step 8). Stop if the run fails.
+
+**Technical explanation:** “Our historical ETL pipeline completed extraction validation, transformation, loading and final verification successfully.”
+
+### Demo 2. Transformed tables
+
+**Instructor's instruction:** Identify the tables produced by transformation.
+
+**Execution — same terminal:**
+
+```powershell
+$id = ($run | Select-Object -Last 1).Split(' ')[-1]
+$r = Get-Content "state/windows_scheduled/$id.json" -Raw |
+    ConvertFrom-Json
+$trn = ($r.stages | Where-Object stage -eq "transform").result
+$folder = "state/analytics_handover/$trn"
+$h = Get-Content "$folder/handover.json" -Raw |
+    ConvertFrom-Json
+$h.tables.PSObject.Properties |
+    Select-Object Name, @{N="Records";E={$_.Value.count}}
+```
+
+**Command explanation:** `Select-Object -Last 1` takes the runner's last line; `Split` extracts its final token as `$id`. `Get-Content -Raw` reads the entire JSON receipt and `ConvertFrom-Json` parses it into `$r`. `Where-Object` finds the transformation stage and stores its result in `$trn`. `$folder` points to its handover directory; `$h` stores the metadata. `PSObject.Properties` enumerates its tables, and the calculated `Records` column displays each count. This reads existing outputs; it does not create tables.
+
+**Expected output and meaning:**
+
+| Table | Rows | Purpose |
+|---|---:|---|
+| `dim_date` | 52 | Reporting dates |
+| `dim_subscriber` | 107 | Subscriber attributes |
+| `dim_plan` | 8 | Prepaid plan details |
+| `dim_issue` | 16 | Standardized support issues |
+| `fact_transaction_activity` | 168 | Prepaid transactions and load requests |
+| `fact_support_activity` | 195 | Tickets, technician requests, troubleshooting outcomes and incidents |
+| `daily_analytics_summary` | 52 | Daily aggregated business metrics |
+| **Total** | **598** | |
+
+**Technical explanation:** “We generated seven analytical tables: four dimensions, two facts and one daily summary, containing 598 analytical rows.” Dimensions describe entities, facts record activities, and the summary aggregates measures.
+
+### Demo 3. Loading and handover
+
+**Instructor's instruction:** Proceed to loading and show the handover file or table.
+
+**Execution:**
+
+```powershell
+code "$folder/handover.json"
+```
+
+`code` opens the actual file in VS Code. Inspect `decision`, `batch_id`, `run_id`, `source_counts` and `tables` (counts and hashes). `APPROVED` means eligible for loading, not proof of a committed load by itself.
+
+Switch to the pgAdmin Query Tool for `cignalcare_warehouse`:
+
+```sql
+SELECT * FROM analytics.daily_analytics_summary;
+```
+
+**Command explanation:** `SELECT` retrieves data, `*` selects all columns, `FROM` identifies the table, and `analytics` is its schema. This is a read-only query. Press F5.
+
+**Expected result:** 52 rows including `summary_date`, `total_transactions`, `total_transaction_amount`, `total_load_requests`, `total_tickets` and `resolved_tickets`. The data were loaded in Step 1. The loader validates the approved handover, stages typed CSV data, refreshes dimensions before facts and summary inside an atomic transaction, reconciles the target and records audit information. Seven analytical tables plus `current_snapshot` and `snapshot_audit` make nine analytics tables.
+
+**Technical explanation:** “The approved handover contains record counts, integrity metadata and identifiers required for loading. Here are the actual committed analytical records in PostgreSQL.”
+
+### Demo 4. Batch and transformation IDs
+
+**Instructor's instruction:** Show the batch ID and transformation ID.
+
+```powershell
+$h | Select-Object batch_id, run_id | Format-List
+```
+
+**Command explanation:** `Select-Object` chooses the two metadata properties. `Format-List` displays their names and values. Expected historical batch ID: `20261018T170820026121Z`; transformation ID begins `AN-TRN-` and changes each new transformation.
+
+In pgAdmin (execute separately, or select the statement before F5):
+
+```sql
+SELECT * FROM analytics.current_snapshot;
+```
+
+```sql
+SELECT c.run_id AS transformation_id, a.batch_id
+FROM analytics.current_snapshot c
+JOIN analytics.snapshot_audit a USING (run_id);
+```
+
+**Result interpretation:** The first query shows the singleton current snapshot pointer; the second joins it to audit metadata. Expect one row per query and IDs matching the current handover. Do not reuse old IDs as current ones.
+
+**Technical explanation:** “The Batch ID identifies the original extracted dataset, while the Transformation ID identifies a specific transformation execution. Both support data traceability.”
+
+### Demo 5. Scheduling
+
+**Instructor's instruction:** Explain when the data is scheduled.
+
+```powershell
+Get-ScheduledTask -TaskName "CignalCare-ETL-Daily-Demo" |
+    Select-Object -ExpandProperty Triggers
+Get-ScheduledTaskInfo -TaskName "CignalCare-ETL-Daily-Demo" |
+    Format-List LastRunTime, LastTaskResult, NextRunTime
+```
+
+**Command explanation:** `Get-ScheduledTask` reads the registered task. Expanding `Triggers` shows its start boundary and interval. `Get-ScheduledTaskInfo` shows its latest execution and next scheduled time.
+
+**Expected result:** Enabled True; DaysInterval 1 (daily); configured midnight local time; LastTaskResult 0 after a successful invocation. The rehearsal showed a manual trigger on December 13, 2026 at 00:38:20 and next scheduled run December 14 at 00:00. These dates advance; check the actual output.
+
+**Technical explanation:** “Our ETL is configured to run daily at midnight through Windows Task Scheduler. We verified a manual task trigger with exit code zero; unattended execution is not yet verified.”
+
+### Demo 6. Actual-system implementation
+
+**Instructor's instruction:** Explain how it could be implemented in an actual system. No command required.
+
+```text
+Authorized Supabase operational data
+    -> scheduled read-only extraction and validation
+    -> transformation and approval gate
+    -> separate PostgreSQL analytics warehouse
+    -> reconciled management dashboard
+```
+
+**Technical explanation:** “In an actual production setup, a scheduled service could retrieve authorized operational changes from Supabase, validate and transform them, load approved data to a separate warehouse and refresh reporting daily.”
+
+**Scope:** Current execution uses historical inputs. Live-source and unattended scheduling, late changes and deletion handling, production permissions and monitoring require further verification. Airflow definitions remain but runtime is unverified. Academic acceptance of Windows Task Scheduler and full refresh is pending.
+
+### Demo 7. Loading failure
+
+**Instructor's instruction:** Explain what happens when loading fails. No command required.
+
+| Control | Meaning |
+|---|---|
+| Pre-load validation | Reject invalid or unapproved handovers before writes |
+| Atomic transaction | Staging and refresh are handled as one unit |
+| Rollback | Undo uncommitted changes if loading or reconciliation fails |
+| Idempotency | Skip the exact already-loaded handover to avoid duplicate committed rows |
+| Error logging | Record failure and stop downstream stages |
+
+**Technical explanation:** “If loading fails, the transaction rolls back uncommitted changes and preserves the previous committed snapshot. We also prevent duplicate loading through idempotency and log errors for investigation.”
+
+**Evidence distinction:** Original S-01 loader rollback was tested, including mocked insertion failure. An actual forced rollback of the expanded snapshot loader has not been established. The failure dataset in Step 14 is blocked before loading, not rolled back.
+
+### Demo 8. Execution logs
+
+**Instructor's instruction:** Show the logs of the run.
+
+```powershell
+$r | ConvertTo-Json -Depth 10
+```
+
+**Command explanation:** `ConvertTo-Json` renders the saved receipt, including nested stages. Expected status SUCCESS with extract, transform, load and verify each PASS.
+
+```powershell
+Get-ChildItem state/analytics_load -Filter *.json |
+    ForEach-Object {
+        Get-Content $_.FullName -Raw | ConvertFrom-Json
+    } |
+    Where-Object transformation_run_id -eq $trn |
+    Sort-Object finished_at -Descending |
+    Select-Object -First 1 |
+    ConvertTo-Json -Depth 10
+```
+
+**Command explanation:** `Get-ChildItem` lists JSON logs; `ForEach-Object` reads each file; `Where-Object` matches the current transformation; `Sort-Object` sorts newest first; `Select-Object` takes the latest matching receipt; `ConvertTo-Json` displays it.
+
+| Field | Expected historical result | Meaning |
+|---|---|---|
+| status | SUCCESS | Committed load |
+| records_received | 598 | Rows received |
+| records_inserted | 598 | Rows inserted during snapshot refresh |
+| records_rejected | 0 | No rejected load rows |
+| records_already_loaded | 0 | Fresh handover, not a skipped identical rerun |
+| pre_load_result | PASS | Initial validation passed |
+| post_load_result | PASS | Target reconciliation passed |
+| run_id / transformation_run_id / batch_id | Current IDs | Lineage |
+| sha256 / version | Recorded values | Handover integrity and loader version |
+| started_at / finished_at | UTC timestamps | Execution timing |
+
+**Technical explanation:** “All four stages passed. The loader received and inserted 598 analytical rows with zero rejections, and both pre-load and post-load checks passed.” Verify these values in the current receipt first.
+
+### Demo 9. Source selection
+
+**Instructor's instruction:** Explain why these data were selected.
+
+```powershell
+$h.source_counts | Format-List
+```
+
+**Command explanation:** Reads the eight source counts from the existing handover and displays them as a list.
+
+| Source table | Rows | Business purpose |
+|---|---:|---|
+| users | 107 | Subscriber analysis |
+| prepaid_plans | 8 | Plan analysis |
+| prepaid_transactions | 110 | Completed revenue |
+| load_requests | 58 | Demand and fulfillment |
+| tickets | 37 | Support volume and resolution |
+| technician_requests | 19 | Field service workload |
+| troubleshoot_outcomes | 138 | Self-service outcomes and receiver standardization |
+| support_incidents | 1 | Incident monitoring |
+| **Total** | **478** | |
+
+**Result interpretation:** 478 source rows map to subscriber/plan dimensions (107 + 8) and transaction/support facts (168 + 195). Date/issue dimensions and daily summary (52 + 16 + 52) add 120 derived rows, giving 598. This is intentional analytical derivation, not duplicate insertion.
+
+**Technical explanation:** “We selected these eight tables because they represent subscriber management, financial transactions, service demand and customer support performance.”
+
+### Demo 10. Dashboard
+
+**Instructor's instruction:** Present the dashboard.
+
+```powershell
+python scripts/business_dashboard.py --open
+```
+
+**Command explanation:** Reads the committed local analytics snapshot in a read-only PostgreSQL transaction, generates HTML under `state/final_dashboard/` and opens the browser. It does not modify the database.
+
+| Expected historical metric | Value |
+|---|---:|
+| Completed prepaid transaction revenue | PHP 59,650 |
+| Completed prepaid transactions | 110 |
+| Load requests | 58 |
+| Tickets | 37 |
+| Resolved tickets | 19 |
+| Pending tickets | 18 |
+| Reporting dates | 52 |
+
+**Demonstration:** Show KPIs and daily charts; change the date filter, observe changes, then reset. Check the freshly generated report. Only completed prepaid transactions count toward revenue; requests are separate activity records to avoid double counting.
+
+**Technical explanation:** “The dashboard presents revenue, transaction activity and customer support metrics for management decisions, with date filtering for specific periods. The figures are from our historical academic dataset including demonstration records, not independently verified current business performance.”
+
+Transition to System Quality Assurance.
+
+### Demo 11. Unit testing
+
+**Question:** What is the purpose of unit testing?
+
+```powershell
+python scripts/run_sqa_tests.py
+```
+
+**Command explanation:** Executes Python unittest suites matching `test_*_sqa.py`. The runner blocks unmocked PostgreSQL connections. Controlled inputs and mocked dependencies isolate the functions being tested.
+
+**Expected result:** 22 tests, each `ok`, final `OK`, no skips. An `ok` means the specific assertions passed, not that every defect has been ruled out.
+
+**Technical explanation:** “Our unit tests verify that extraction, transformation and loading behave as expected using controlled inputs and mocked dependencies without writing to an actual database.”
+
+### Demo 12. Test counts
+
+**Question:** How many test cases did you implement? Use Step 11 output, no new command.
+
+| Suite | Required | Implemented |
+|---|---:|---:|
+| Extraction | 5 | 5 |
+| Transformation | 6 | 7 |
+| Loading | 8 | 10 |
+| **Total** | **19** | **22** |
+
+**Technical explanation:** “We implemented 19 required cases and three additional cases. All 22 dedicated tests passed during local verification.”
+
+### Demo 13. Test implementation
+
+**Question:** How did you perform the tests?
+
+```powershell
+code tests/test_extraction_sqa.py tests/test_transformation_sqa.py tests/test_loading_sqa.py
+```
+
+**Command explanation:** Opens all three test modules in VS Code. Use Ctrl+F for the requested identifier. Arrange prepares inputs and mocks; Act invokes the function; Assert verifies the result. `assertEqual` compares values, `assertRaises` checks expected exceptions, and mock call assertions verify whether operations occurred.
+
+| Test | Behavior demonstrated |
+|---|---|
+| EX-01 | Mocked retrieval returns expected rows |
+| EX-02 | Missing required keys/watermarks rejected |
+| EX-03 | Integer identifier consistency; actual defect corrected and retested |
+| EX-04 | Valid extraction passes |
+| EX-05 | Missing expected rows rejected; truly empty source distinguished |
+| TR-01 | Expected S-01 transformation |
+| TR-02 | Missing model quarantined; permitted nullable values retained |
+| TR-03 | Type conversion, monetary precision, timestamp normalization |
+| TR-04 | Receiver name and canonical identifier standardization |
+| TR-05 | Invalid values rejected or quarantined |
+| TR-06 | Duplicate output IDs reject the batch, not silently deduplicated |
+| LD-01 | Typed row preparation |
+| LD-02 | Existing identical batch skipped |
+| LD-03 | Eligible new rows identified |
+| LD-04 | Mocked connection failure prevents insertion |
+| LD-05 | Missing/duplicate identifiers rejected |
+| LD-06 | Valid input eligible for load |
+| LD-07 | Simulated insertion constraint failure (SQLSTATE 23514), rollback, no commit |
+| LD-08 | Successful mocked insertion, expected payload, commit |
+
+Additional cases: S-01 threshold boundary, LD-09 reconciliation failure and LD-10 unlogged existing batch. See the [SQA requirements matrix](docs/sqa/requirements-matrix.md), [execution evidence](docs/sqa/execution-evidence.md) and [contribution review](docs/sqa/contribution-review.md). Show the actual assertions. Loading unit cases exercise the legacy S-01 loader; mixed existing/new rows and silent deduplication are not demonstrated. Passing tests do not guarantee a perfect rubric score. Present actual contributions, not inferred authorship.
+
+**Technical explanation:** “We follow Arrange, Act and Assert: prepare the inputs, execute the function and verify whether the actual behavior matches the expected behavior.”
+
+### Demo 14. Synthetic datasets
+
+**Question:** What is the difference between the successful and failure datasets?
+
+```powershell
+Import-Csv tests/fixtures/sqa_demo/success/troubleshoot_outcomes.csv |
+    Format-Table id, model_name, outcome
+Import-Csv tests/fixtures/sqa_demo/failure/troubleshoot_outcomes.csv |
+    Format-Table id, model_name, outcome
+```
+
+**Command explanation:** `Import-Csv` reads input fixtures; `Format-Table` displays selected columns. The valid DEMO-T2 model is Samsung HD; the invalid DEMO-T2 model is blank. DEMO-T1 has Pace HD in both.
+
+```powershell
+python scripts/sqa_demo.py
+```
+
+**Command explanation:** Provisions a new isolated synthetic PostgreSQL database and runs both scenarios. Enter the authorized local administrator password privately. Never use production credentials. Each run generates a new database and receipt; use the printed evidence path.
+
+| Result | Successful dataset | Failure dataset |
+|---|---|---|
+| Source records across eight tables | 15 | 15 |
+| S-01 input / output / rejected | 2 / 2 / 0 | 2 / 1 / 1 |
+| Validation | PASS | PASS (rejected row accounted for) |
+| Acceptance | APPROVED | MANUAL_REVIEW |
+| Ready for Load | True | False |
+| Loading | SUCCESS | Not invoked |
+| Rejection rate | 0% | 50% |
+| Warehouse revenue | PHP 250 | Prior PHP 250 unchanged |
+
+**Result interpretation:** `SKIPPED_ALREADY_LOADED` for the identical approved handover demonstrates idempotency. `FAILED_EXPECTED` is the expected invalid-input outcome; the overall demonstration should report SUCCESS and both scenarios verified. The failed dataset never reaches loading.
+
+**Technical explanation:** “Dataset A completes the full pipeline, including an idempotent rerun. Dataset B has a missing model name, so the acceptance gate blocks loading and preserves the prior committed warehouse.”
+
+### Demo 15. Quarantine and rejection rate
+
+**Question:** Why is the rejection rate 50%, and where is the rejected row?
+
+```powershell
+$d = Get-ChildItem state/sqa_demo -Recurse -Filter receipt.json |
+    Sort-Object LastWriteTime -Descending |
+    Select-Object -First 1 |
+    Get-Content -Raw | ConvertFrom-Json
+$d.status
+$d.database
+```
+
+**Command explanation:** Recursively searches demonstration receipts, sorts newest first and parses the latest. Confirm status SUCCESS and that the database matches the just-completed run. Otherwise use the explicit successful evidence path printed by the script.
+
+```powershell
+Import-Csv (Join-Path $d.success.transformed_directory "fact_transaction_activity.csv") |
+    Format-Table -AutoSize
+Import-Csv $d.failure.quarantine | Format-List
+$d | ConvertTo-Json -Depth 10
+```
+
+**Command explanation:** `Join-Path` constructs the successful CSV path; `Import-Csv` displays transformed facts and the quarantine record. The JSON receipt shows acceptance, rerun status and warehouse preservation.
+
+**Expected output:** Two completed prepaid transactions (PHP 100 and 150) and two separate load request activity rows. Only prepaid transactions contribute to PHP 250 revenue. DEMO-T2 is quarantined because blank `model_name` prevents generation of a canonical model identifier (S-01). The receipt shows `downstream_load_invoked: false` and `warehouse_unchanged: true`.
+
+**Calculation:** 1 rejected / 2 S-01 inputs × 100 = 50%. The S-01 threshold is 1%; at or below it may qualify if other checks pass and eligible rows remain; above it requires manual review. The expanded analytical handover requires zero S-01 rejections.
+
+**Technical explanation:** “One out of two S-01 inputs was quarantined, yielding 50%, which exceeds our 1% threshold. Loading was blocked before database writes; this is not a rollback demonstration.”
+
+### Demo 16. Regression and CI
+
+**Question:** What were the final testing results?
+
+```powershell
+python scripts/run_sqa_tests.py --all
+```
+
+**Command explanation:** `--all` discovers all retained test modules, not only dedicated SQA. Authorized local historical files are needed for the historical tests. Read actual counts, errors, failures and skips.
+
+**Expected on the prepared local machine:** `Ran 76 tests`, `OK`, no skips. Open the [verified GitHub Actions run](https://github.com/loyddescallar/ETL_CIGNALCARE_PIPELINE-GROUP10/actions/runs/48999885234) as separate CI evidence; CI may skip unavailable historical tests. Check the latest revision's own workflow before reporting its status.
+
+**Technical explanation:** “Our local verification passed 22 dedicated tests and 76 total regression tests. Both synthetic integration scenarios produced the expected results. These verify the tested behaviors, not every production scenario.”
+
+### Recorded rehearsal baseline
+
+Results below are from the project lead's terminal on December 13, 2026 (Philippine time; receipt timestamps are UTC). This newer rehearsal supplements rather than replaces earlier documented checkpoints.
+
+| Evidence | Recorded result |
+|---|---|
+| Historical ETL | SUCCESS, 4/4 stages PASS, 2.34 seconds |
+| Source / analytical records | 478 / 598 |
+| Load | 598 received, 598 inserted, 0 rejected; pre/post PASS |
+| Historical batch | `20261018T170820026121Z` |
+| Overall run | `WIN-ETL-ec3e8a939cba46eea0f3b57dafb66fe6` |
+| Transformation | `AN-TRN-19deb2f6234041a688747e13f5280049` |
+| Loading | `AN-LOAD-d331708217124cedba6a800c08d01ec7` |
+| Dedicated SQA | 22 passed in 0.179 seconds |
+| Full regression | 76 passed in 0.705 seconds |
+| Synthetic integration | First attempt OperationalError; successful second attempt, both scenarios verified |
+| Successful synthetic receipt | `state/sqa_demo/DEMO-f1c08a00/receipt.json` |
+
+The dashboard was verified in an earlier rehearsal; its execution output is absent from this specific transcript. Regenerate and inspect it during presentation. Receipt paths and run IDs above are historical examples; use the newly generated IDs and actual output.
+
+### Demonstration troubleshooting
+
+| Symptom | Response |
+|---|---|
+| Missing PowerShell variables | Keep the same terminal; if lost, repeat Steps 1–2 after confirming prerequisites |
+| SCHEDULED_ETL: FAILED | Stop and inspect the receipt's active_stage and error_type; do not report success |
+| pgAdmin relation does not exist | Run `SELECT current_database();`, choose cignalcare_warehouse instead of postgres, retry the read-only query |
+| Task missing or nonzero result | Check registered task and prerequisites; do not claim unattended success |
+| OperationalError in sqa_demo.py | Check local PostgreSQL service and authorized password; exact cause of first rehearsal error was not established |
+| Latest synthetic receipt failed | Use the explicit successful evidence path for the correct run; do not present stale results as current |
+| Tests fail or skip | Inspect the failing test and prerequisites; report actual results |
+| Dashboard stale | Regenerate from the local warehouse and inspect current snapshot and date filters |
+
+**Presentation sequence:** ETL → transformed tables → handover and PostgreSQL → IDs → schedule and actual-system design → failure handling → logs → source selection → dashboard → SQA tests → test implementation → two synthetic datasets → quarantine → regression and CI.
+
+Use this guide as technical reference. Do not display credentials or historical customer records. Follow instructor requirements for independent explanation and AI-use disclosure.
